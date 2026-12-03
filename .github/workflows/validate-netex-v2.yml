@@ -1,0 +1,105 @@
+name: Validate NeTEx v2.0 (Belgium)
+
+# NeTEx v2.0.0 grammar + the identity constraints of NeTEx_publication.xsd, as EPIP 2026 §9.2 asks
+# (Muspah/ndov#229). Runs next to validate-netex.yml (old EPIP 1.3.1 XSD) until it replaces it.
+# Xerces needs ~27 h for the constraints on the network offer, so they are checked by
+# scripts/NetexIdentityCheck.java, which reads them from the same pinned XSD and runs in minutes;
+# scripts/test-identity-check.sh proves it agrees with Xerces on every run.
+
+on:
+  workflow_dispatch: {}
+  repository_dispatch:
+    types: [netex-sync-complete]
+
+concurrency:
+  group: netex-validate-v2
+  cancel-in-progress: true
+
+env:
+  NETWORK_OFFER_URL: https://data.gtfs.be/belgium/netex/schedule/netex-be-network-offer.xml.gz
+  STOPPLACES_URL: https://data.gtfs.be/belgium/netex/stops/spr-stopplaces.zip
+  # Tag v2.0.0 of TransmodelEcosystem/NeTEx. Commit, not tag: a tag can be moved.
+  # sha256 of every xsd file in scripts/netex-xsd-v2.0.0-a94e5e17.sha256.
+  NETEX_COMMIT: a94e5e1752bcc13aabb8a1f3d018dc08e6978f42
+  NETEX_MANIFEST: scripts/netex-xsd-v2.0.0-a94e5e17.sha256
+
+jobs:
+  validate:
+    name: Validate (v2.0 grammar + identity constraints)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - name: Log trigger source
+        run: echo "Triggered by ${{ github.event.client_payload.triggered_by || github.event_name }}"
+
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Compile validators
+        run: javac -d build scripts/XsdValidate.java scripts/NetexIdentityCheck.java
+
+      - name: Cache NeTEx XSDs
+        id: cache-xsd
+        uses: actions/cache@v5
+        with:
+          path: schemas
+          key: netex-xsd-${{ env.NETEX_COMMIT }}
+
+      - name: Download XSDs
+        if: steps.cache-xsd.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p schemas
+          curl -fL -o netex.tar.gz "https://github.com/TransmodelEcosystem/NeTEx/archive/${NETEX_COMMIT}.tar.gz"
+          tar xzf netex.tar.gz -C schemas --strip-components=1 --wildcards '*/xsd/*'
+
+      - name: Verify XSD checksums
+        run: |
+          cd schemas
+          sha256sum -c --quiet "../$NETEX_MANIFEST"
+          expected=$(wc -l < "../$NETEX_MANIFEST")
+          actual=$(find xsd -name '*.xsd' | wc -l)
+          [ "$expected" = "$actual" ] || { echo "xsd count $actual, manifest lists $expected"; exit 1; }
+
+      - name: Self-test identity check against Xerces
+        run: scripts/test-identity-check.sh schemas/xsd
+
+      - name: Download NeTEx exports
+        run: |
+          curl -fL -o netex.xml.gz "$NETWORK_OFFER_URL"
+          curl -fL -o spr-stopplaces.zip "$STOPPLACES_URL"
+
+      - name: Unpack data
+        run: |
+          mkdir -p data
+          gunzip -c netex.xml.gz > data/netex-be-network-offer.xml
+          unzip -o spr-stopplaces.zip -d data
+          echo "NeTEx files:"; find data -name '*.xml'
+
+      - name: Grammar (NeTEx_publication-NoConstraint.xsd)
+        run: |
+          status=0
+          java -Xmx4g -cp build XsdValidate schemas/xsd/NeTEx_publication-NoConstraint.xsd $(find data -name '*.xml') > grammar.log || status=$?
+          head -n 40 grammar.log
+          echo "errors: $(grep -c '\[error\]' grammar.log || true), fatal: $(grep -c '\[fatal\]' grammar.log || true)"
+          exit $status
+
+      - name: Identity constraints (key/unique/keyref of NeTEx_publication.xsd)
+        if: ${{ !cancelled() }}
+        run: |
+          java -Xmx8g -cp build NetexIdentityCheck schemas/xsd/NeTEx_publication.xsd $(find data -name '*.xml') 2>&1 | tee identity.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: netex-v2-validation-logs
+          path: |
+            grammar.log
+            identity.log
