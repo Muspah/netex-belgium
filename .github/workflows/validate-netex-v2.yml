@@ -1,7 +1,7 @@
 name: Validate NeTEx v2.0 (Belgium)
 
 # NeTEx v2.0.0 grammar + the identity constraints of NeTEx_publication.xsd, as EPIP 2026 §9.2 asks
-# (Muspah/ndov#229). Runs next to validate-netex.yml (old EPIP 1.3.1 XSD) until it replaces it.
+# (Muspah/ndov#229). Replaced the old EPIP 1.3.1 XSD run (validate-netex.yml) at the switchover.
 # Xerces needs ~27 h for the constraints on the network offer, so they are checked by
 # scripts/NetexIdentityCheck.java, which reads them from the same pinned XSD and runs in minutes;
 # scripts/test-identity-check.sh proves it agrees with Xerces on every run.
