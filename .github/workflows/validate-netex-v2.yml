@@ -25,7 +25,7 @@ env:
 
 jobs:
   validate:
-    name: Validate (v2.0 grammar + identity constraints)
+    name: Validate (v2.0 grammar + identity constraints + EPIP 2026 profile)
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
@@ -42,7 +42,7 @@ jobs:
           java-version: '21'
 
       - name: Compile validators
-        run: javac -d build scripts/XsdValidate.java scripts/NetexIdentityCheck.java
+        run: javac -d build scripts/XsdValidate.java scripts/NetexIdentityCheck.java scripts/NetexProfileCheck.java
 
       - name: Cache NeTEx XSDs
         id: cache-xsd
@@ -68,6 +68,9 @@ jobs:
 
       - name: Self-test identity check against Xerces
         run: scripts/test-identity-check.sh schemas/xsd
+
+      - name: Self-test profile check (one fixture per rule)
+        run: scripts/test-profile-check.sh schemas/xsd
 
       - name: Download NeTEx exports
         run: |
@@ -95,6 +98,12 @@ jobs:
           java -Xmx8g -cp build NetexIdentityCheck schemas/xsd/NeTEx_publication.xsd $(find data -name '*.xml') 2>&1 | tee identity.log
           exit ${PIPESTATUS[0]}
 
+      - name: EPIP 2026 profile rules (CEN/TS 16614-4:2026)
+        if: ${{ !cancelled() }}
+        run: |
+          java -Xmx4g -cp build NetexProfileCheck $(find data -name '*.xml') 2>&1 | tee profile.log
+          exit ${PIPESTATUS[0]}
+
       - name: Upload validation logs
         if: always()
         uses: actions/upload-artifact@v6
@@ -103,3 +112,4 @@ jobs:
           path: |
             grammar.log
             identity.log
+            profile.log

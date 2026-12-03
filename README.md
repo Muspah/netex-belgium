@@ -19,13 +19,15 @@ The `Validate NeTEx v2.0` workflow checks both exports against the NeTEx v2.0.0 
 
 - **Grammar:** `NeTEx_publication-NoConstraint.xsd`, checked with [`scripts/XsdValidate.java`](scripts/XsdValidate.java).
 - **Identity constraints:** the `xsd:key`/`unique`/`keyref` constraints of `NeTEx_publication.xsd`, checked with [`scripts/NetexIdentityCheck.java`](scripts/NetexIdentityCheck.java). It reads the constraints from the same XSD and checks them in two streaming passes, which takes minutes instead of the hours a schema validator needs on a multi-GB file. [`scripts/test-identity-check.sh`](scripts/test-identity-check.sh) shows that it reports the same violations as Xerces.
+- **EPIP 2026 profile rules:** the rules of CEN/TS 16614-4:2026 that the schema cannot express (frame types and contents, one LINE per network/timetable frame, `TypeOfPlace`, quay/mode compatibility, no `Extensions`, and so on), checked with [`scripts/NetexProfileCheck.java`](scripts/NetexProfileCheck.java). Each rule cites its clause or page. [`scripts/test-profile-check.sh`](scripts/test-profile-check.sh) has one schema-valid fixture per rule that must trigger exactly that rule.
 
 The schema is pinned to a commit, and every file's sha256 is in [`scripts/netex-xsd-v2.0.0-a94e5e17.sha256`](scripts/netex-xsd-v2.0.0-a94e5e17.sha256). Both tools are single Java files with no dependencies, so you can use them on your own NeTEx too:
 
 ```sh
-javac -d build scripts/XsdValidate.java scripts/NetexIdentityCheck.java
+javac -d build scripts/XsdValidate.java scripts/NetexIdentityCheck.java scripts/NetexProfileCheck.java
 java -cp build XsdValidate <netex>/xsd/NeTEx_publication-NoConstraint.xsd file.xml
 java -Xmx8g -cp build NetexIdentityCheck <netex>/xsd/NeTEx_publication.xsd file.xml
+java -Xmx4g -cp build NetexProfileCheck file.xml
 ```
 
 ## Example: connecting to ZeroMQ (Python 3)
