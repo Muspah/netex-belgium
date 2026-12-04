@@ -147,6 +147,8 @@ cases=(
   'journey-without-pattern|G54-sj-pattern|/<ServiceJourneyPatternRef/d'
   'journey-without-passing-times|G55-sj-passing-times|/<passingTimes>/,/<\/passingTimes>/d'
   'onward-link-on-single-link-hop|G50-onward-link|s#<ScheduledStopPointRef ref="T:ScheduledStopPoint:1" version="1"/>#&<OnwardServiceLinkRef ref="T:ServiceLink:1-2" version="1"/>#'
+  'destination-display-on-point||s#</lines>#&<destinationDisplays><DestinationDisplay version="1" id="T:DestinationDisplay:1"><FrontText>B</FrontText></DestinationDisplay></destinationDisplays>#;s#<ScheduledStopPointRef ref="T:ScheduledStopPoint:1" version="1"/>#&<DestinationDisplayRef ref="T:DestinationDisplay:1" version="1"/>#'
+  'destination-display-on-pattern|G40-destination-display|s#</lines>#&<destinationDisplays><DestinationDisplay version="1" id="T:DestinationDisplay:1"><FrontText>B</FrontText></DestinationDisplay></destinationDisplays>#;s#</RouteView>#&<DestinationDisplayRef ref="T:DestinationDisplay:1" version="1"/>#'
   'order-descending|G16-order|s#id="T:StopPointInJourneyPattern:1" order="1"#id="T:StopPointInJourneyPattern:1" order="3"#'
   'partial-without-description|G26-partial|s#epip:monomodal" versionRef="1.0"/></placeTypes>#&<AccessibilityAssessment version="1" id="T:AccessibilityAssessment:1"><MobilityImpairedAccess>partial</MobilityImpairedAccess><limitations><AccessibilityLimitation><WheelchairAccess>partial</WheelchairAccess></AccessibilityLimitation></limitations></AccessibilityAssessment>#'
   'data-source-without-email|S93-data-source|s#<Email>data@example.org</Email>##'

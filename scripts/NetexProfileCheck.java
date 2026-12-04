@@ -55,6 +55,7 @@ public class NetexProfileCheck {
         rule("G42-no-trading-name", "no TradingName on organisations; use Brand (p. 113)");
         rule("G54-sj-pattern", "a ServiceJourney refers to its JourneyPattern (p. 150)");
         rule("G55-sj-passing-times", "a ServiceJourney has at least one TimetabledPassingTime (p. 152)");
+        rule("G40-destination-display", "a DestinationDisplayRef/View only on a StopPointInJourneyPattern (or a Via, or a Quay's destinations) - not on a pattern or journey (p. 109)");
         rule("G50-onward-link", "OnwardServiceLinkRef only when several ServiceLinks join the two consecutive ScheduledStopPoints (pp. 127-128)");
         rule("G16-order", "elements with an order attribute appear in ascending order (p. 43)");
         rule("G26-partial", "a 'partial' accessibility limitation comes with a ValidityCondition Description (p. 69)");
@@ -429,6 +430,11 @@ public class NetexProfileCheck {
                         p.stops.add(null);
                         p.onward.add(false);
                         p.pointIds.add(node.id);
+                    }
+                }
+                case "DestinationDisplayRef", "DestinationDisplayView" -> {
+                    if (parent != null && !Set.of("StopPointInJourneyPattern", "Via", "destinations").contains(parent.local)) {
+                        violation("G40-destination-display", local + " on " + context(parent));
                     }
                 }
                 case "OnwardServiceLinkRef" -> {
