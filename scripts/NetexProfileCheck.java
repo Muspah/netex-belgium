@@ -48,6 +48,7 @@ public class NetexProfileCheck {
         rule("G25-vehicle-mode", "transport modes only from VehicleMode: air bus coach funicular metro rail trolleyBus tram water cableway other (p. 59, Figure 3)");
         rule("G30-type-of-place", "every StopPlace has exactly one TypeOfPlaceRef: epip:monomodal or epip:general (p. 51, p. 79, ValueSet p. 39, Table 140 E)");
         rule("T140E-stop-hierarchy", "StopPlace hierarchy of at most two levels; a monomodal StopPlace has a Quay and no child StopPlace; children sit under a general one (§6.2, Table 140 E)");
+        rule("A133-boarding-quay-type", "a Quay with BoardingPositions has a QuayType (EPIAP CEN/TS 16614-6:2024 §13.3, p. 183); QuayType is otherwise optional (EPIP p. 93 Quay table, 0:1)");
         rule("G29-quay-mode", "a monomodal StopPlace's Quay types are in Table 39, compatible with each other and with its TransportMode (pp. 77-78)");
         rule("G13-no-parent-ref", "an inline child does not carry the reference to its parent (p. 39)");
         rule("G23-point-location", "a ScheduledStopPoint/RoutePoint/TimingPoint has a Location (p. 54)");
@@ -206,6 +207,7 @@ public class NetexProfileCheck {
         String transportMode;
         String parentRef;
         final List<String> quayTypes = new ArrayList<>();
+        int quays;
 
         StopPlaceInfo(String id) {
             this.id = id;
@@ -386,6 +388,12 @@ public class NetexProfileCheck {
                 case "StopPlace" -> {
                     node.stop = new StopPlaceInfo(node.id);
                     node.stop.context = context(node);
+                }
+                case "Quay" -> {
+                    Node sp = parent(2); // StopPlace/quays/Quay
+                    if (parent != null && parent.local.equals("quays") && sp != null && sp.stop != null) {
+                        sp.stop.quays++;
+                    }
                 }
                 case "ServiceJourneyPattern", "JourneyPattern", "ServicePattern" -> node.pattern = new Pattern();
                 case "ResponsibilitySet" -> responsibilitySets++;
@@ -605,6 +613,11 @@ public class NetexProfileCheck {
                         linksPerHop.merge(from + '\u0001' + to, 1, Integer::sum);
                     }
                 }
+                case "Quay" -> {
+                    if (node.children.contains("boardingPositions") && !node.children.contains("QuayType")) {
+                        violation("A133-boarding-quay-type", "Quay with BoardingPositions but no QuayType: " + context(node));
+                    }
+                }
                 case "StopPlace" -> {
                     if (node.stop != null && node.id != null) {
                         stopPlaces.put(node.id, node.stop);
@@ -751,7 +764,8 @@ public class NetexProfileCheck {
                     }
                 }
                 if (monomodal) {
-                    if (sp.quayTypes.isEmpty()) {
+                    // Counts Quay elements: QuayType is optional (0:1), a Quay without one is still a Quay (ndov#254).
+                    if (sp.quays == 0) {
                         violation("T140E-stop-hierarchy", "monomodal StopPlace without Quay: " + sp.context);
                     }
                     if (parents.contains(sp.id)) {
