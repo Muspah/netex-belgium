@@ -18,6 +18,8 @@ concurrency:
 env:
   NETWORK_OFFER_URL: https://data.gtfs.be/belgium/netex/schedule/netex-be-network-offer.xml.gz
   STOPPLACES_URL: https://data.gtfs.be/belgium/netex/stops/spr-stopplaces.zip
+  # One dated file per day (NeTEx_GTFSBE_epiap_<date>.xml.gz); the newest one is checked.
+  EPIAP_DIR_URL: https://data.gtfs.be/belgium/netex/epiap/
   # Tag v2.0.0 of TransmodelEcosystem/NeTEx. Commit, not tag: a tag can be moved.
   # sha256 of every xsd file in scripts/netex-xsd-v2.0.0-a94e5e17.sha256.
   NETEX_COMMIT: a94e5e1752bcc13aabb8a1f3d018dc08e6978f42
@@ -76,12 +78,18 @@ jobs:
         run: |
           curl -fL -o netex.xml.gz "$NETWORK_OFFER_URL"
           curl -fL -o spr-stopplaces.zip "$STOPPLACES_URL"
+          curl -fsSL -o epiap-index.html "$EPIAP_DIR_URL"
+          epiap=$(grep -oE 'NeTEx_GTFSBE_epiap_[0-9]{4}-[0-9]{2}-[0-9]{2}\.xml\.gz' epiap-index.html | sort | tail -n 1)
+          [ -n "$epiap" ] || { echo "no EPIAP export at $EPIAP_DIR_URL"; exit 1; }
+          echo "EPIAP export: $epiap"
+          curl -fL -o epiap.xml.gz "$EPIAP_DIR_URL$epiap"
 
       - name: Unpack data
         run: |
           mkdir -p data
           gunzip -c netex.xml.gz > data/netex-be-network-offer.xml
           unzip -o spr-stopplaces.zip -d data
+          gunzip -c epiap.xml.gz > data/epiap-stops.xml
           echo "NeTEx files:"; find data -name '*.xml'
 
       - name: Grammar (NeTEx_publication-NoConstraint.xsd)

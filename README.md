@@ -9,13 +9,14 @@ This repository validates Belgian NeTEx EPIP exports.
 - **Legacy GTFS download:** https://data.gtfs.be/belgium/gtfs/be-gtfs.zip (validated with the latest [MobilityData gtfs-validator](https://github.com/MobilityData/gtfs-validator))
 - **NeTEx EPIP network offer:** https://data.gtfs.be/belgium/netex/schedule/netex-be-network-offer.xml.gz
 - **Stop place register export (EPIP):** https://data.gtfs.be/belgium/netex/stops/spr-stopplaces.zip
+- **Stop accessibility export (EPIAP, stops only):** https://data.gtfs.be/belgium/netex/epiap/, one `NeTEx_GTFSBE_epiap_<date>.xml.gz` per day, kept for 7 days. See [below](#epiap-stop-export).
 - **SIRI:** can be received as XML on ZeroMQ XSUB `tcp://sub.gtfs.be:9200`. Envelopes start with `/SIRI`.
 
 > **Note:** Use one ZeroMQ connection per consumer. To re-transmit internally, use [Universal](https://github.com/StichtingOpenGeo/universal).
 
 ## Validating NeTEx against NeTEx v2.0
 
-The `Validate NeTEx v2.0` workflow checks both exports against the NeTEx v2.0.0 schema, which EPIP 2026 (CEN/TS 16614-4:2026 §9.2) points to. It replaced the check against the old EPIP XSD, which is based on NeTEx 1.3.1 and no longer maintained:
+The `Validate NeTEx v2.0` workflow checks all three exports (of the EPIAP export: the newest file) against the NeTEx v2.0.0 schema, which EPIP 2026 (CEN/TS 16614-4:2026 §9.2) points to. It replaced the check against the old EPIP XSD, which is based on NeTEx 1.3.1 and no longer maintained:
 
 - **Grammar:** `NeTEx_publication-NoConstraint.xsd`, checked with [`scripts/XsdValidate.java`](scripts/XsdValidate.java).
 - **Identity constraints:** the `xsd:key`/`unique`/`keyref` constraints of `NeTEx_publication.xsd`, checked with [`scripts/NetexIdentityCheck.java`](scripts/NetexIdentityCheck.java). It reads the constraints from the same XSD and checks them in two streaming passes, which takes minutes instead of the hours a schema validator needs on a multi-GB file. [`scripts/test-identity-check.sh`](scripts/test-identity-check.sh) shows that it reports the same violations as Xerces.
@@ -29,6 +30,16 @@ java -cp build XsdValidate <netex>/xsd/NeTEx_publication-NoConstraint.xsd file.x
 java -Xmx8g -cp build NetexIdentityCheck <netex>/xsd/NeTEx_publication.xsd file.xml
 java -Xmx4g -cp build NetexProfileCheck file.xml
 ```
+
+## EPIAP stop export
+
+The stops of the stop place register with their accessibility, modelled after EPIAP (CEN/TS 16614-6:2024), so that you can start implementing it. It currently has the same stops and accessibility data as the EPIP stop place register export.
+
+- Every `StopPlace` and `Quay` has an `AccessibilityAssessment`. `unknown` means that no source states a value; that is about half of the stops.
+- It does **not** meet the EPIAP minimal level (§6.5) yet, so its frames do not carry the version `epiap:1.0`. Accessibility of journeys and vehicles, assistance, ticketing and sanitary equipment and check constraints are missing. The `Description` in the file says the same.
+- Entrances, access spaces and path links are not included.
+- The frame types are `epip:EU_PI_*`: EPIAP extends EPIP and defines no frame types of its own.
+- The validation above covers the NeTEx schema and the EPIP profile rules, not the full EPIAP minimal level.
 
 ## Example: connecting to ZeroMQ (Python 3)
 
