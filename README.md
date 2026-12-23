@@ -7,6 +7,7 @@ This repository validates Belgian NeTEx EPIP exports.
 ## Data sources
 
 - **Legacy GTFS download:** https://data.gtfs.be/belgium/gtfs/be-gtfs.zip (validated with the latest [MobilityData gtfs-validator](https://github.com/MobilityData/gtfs-validator))
+- **GTFS per operator, raw:** [SNCB/NMBS](https://data.gtfs.be/sncb/gtfs/be-sncb-gtfs.zip), [STIB/MIVB](https://data.gtfs.be/stib/gtfs/be-stib-gtfs.zip), [TEC](https://data.gtfs.be/tec/gtfs/be-tec-gtfs.zip), [De Lijn](https://data.gtfs.be/delijn/gtfs/be-delijn-gtfs.zip), [Eurostar](https://data.gtfs.be/eurostar/gtfs/be-eurostar-gtfs.zip), [De Waterbus](https://data.gtfs.be/dewaterbus/gtfs/be-dewaterbus-gtfs.zip). Exactly what the operator delivers, not checked and without any guarantee; a feed can be outdated or contain errors. Ids differ from those in the merged download above.
 - **NeTEx EPIP network offer:** https://data.gtfs.be/belgium/netex/schedule/netex-be-network-offer.xml.gz (always the newest). The [directory](https://data.gtfs.be/belgium/netex/schedule/) has one `NeTEx_GTFSBE_network-offer_<date>.xml.gz` per day, kept for 7 days.
 - **Stop place register export (EPIP):** https://data.gtfs.be/belgium/netex/stops/spr-stopplaces.zip
 - **Stop accessibility export (EPIAP, stops only):** https://data.gtfs.be/belgium/netex/epiap/NeTEx_GTFSBE_epiap_latest.xml.gz (always the newest). The [directory](https://data.gtfs.be/belgium/netex/epiap/) has one `NeTEx_GTFSBE_epiap_<date>.xml.gz` per day, kept for 7 days. See [below](#epiap-stop-export).
