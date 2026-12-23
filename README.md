@@ -9,7 +9,7 @@ This repository validates Belgian NeTEx EPIP exports.
 - **Legacy GTFS download:** https://data.gtfs.be/belgium/gtfs/be-gtfs.zip (validated with the latest [MobilityData gtfs-validator](https://github.com/MobilityData/gtfs-validator))
 - **NeTEx EPIP network offer:** https://data.gtfs.be/belgium/netex/schedule/netex-be-network-offer.xml.gz
 - **Stop place register export (EPIP):** https://data.gtfs.be/belgium/netex/stops/spr-stopplaces.zip
-- **Stop accessibility export (EPIAP, stops only):** https://data.gtfs.be/belgium/netex/epiap/, one `NeTEx_GTFSBE_epiap_<date>.xml.gz` per day, kept for 7 days. See [below](#epiap-stop-export).
+- **Stop accessibility export (EPIAP, stops only):** https://data.gtfs.be/belgium/netex/epiap/NeTEx_GTFSBE_epiap_latest.xml.gz (always the newest). The [directory](https://data.gtfs.be/belgium/netex/epiap/) has one `NeTEx_GTFSBE_epiap_<date>.xml.gz` per day, kept for 7 days. See [below](#epiap-stop-export).
 - **SIRI:** can be received as XML on ZeroMQ XSUB `tcp://sub.gtfs.be:9200`. Envelopes start with `/SIRI`.
 
 > **Note:** Use one ZeroMQ connection per consumer. To re-transmit internally, use [Universal](https://github.com/StichtingOpenGeo/universal).
